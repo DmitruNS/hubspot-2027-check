@@ -1,0 +1,5 @@
+<!-- templateType: page -->
+<div id="quote"></div>
+<script>
+  fetch("/_hcms/api/quote").then((r) => r.json()).then((d) => (quote.textContent = d.quote));
+</script>

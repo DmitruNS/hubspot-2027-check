@@ -1,0 +1,5 @@
+{
+  "name": "Deal card",
+  "uid": "deal_card",
+  "scopes": ["crm.objects.deals.read"]
+}

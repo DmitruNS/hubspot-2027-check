@@ -1,0 +1,7 @@
+{
+  "runtime": "nodejs20.x",
+  "version": "1.0",
+  "endpoints": {
+    "quote": { "method": "GET", "file": "quote.js" }
+  }
+}
