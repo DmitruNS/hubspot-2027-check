@@ -23,8 +23,9 @@ Deadline 2027-02-16 (48 days left): 2 hit(s)
   crm-sync/src/auth.ts:15:18  oauth access token get (SDK)
     ->  POST /oauth/2026-03/token/introspect
       note: the latest release, 14.1.3 (npm, 2026-11-02), still sends this call to
-            /oauth/v1/access-tokens/{token}; updating the SDK does not fix it today,
-            call the new endpoint directly
+            /oauth/v1/access-tokens/{token}; updating the SDK does not fix it today:
+            switch to the SDK's oauth.v3.advancedApi client or call the new endpoint
+            directly
 
 Deadline March 2027: 1 hit(s)
     (HubSpot gives no day; counted from 2027-03-01, 61 days left)
@@ -71,7 +72,7 @@ neither is flagged here; target 2026.09 for new work.
 
 ## The official SDKs are part of the problem
 
-The latest `@hubspot/api-client` (14.1.3 on npm, released November 2, 2026) and `hubspot-api-client` (13.0.0 on PyPI, same day) still send token requests to `/oauth/v1/token`, associations to `/crm/v4/`, workflow actions to `/automation/v4/` and almost everything else to v3. Code that calls `hubspot.oauth.tokensApi.create(...)` has no `/v1/` anywhere in it and still starts getting errors on February 16. The script reports these calls by their SDK names, and the SDK itself as a dependency, so they don't hide behind the library.
+The latest `@hubspot/api-client` (14.1.3 on npm, released November 2, 2026) and `hubspot-api-client` (13.0.0 on PyPI, same day) still send token requests to `/oauth/v1/token`, associations to `/crm/v4/`, workflow actions to `/automation/v4/` and almost everything else to v3. Code that calls `hubspot.oauth.tokensApi.create(...)` has no `/v1/` anywhere in it and still starts getting errors on February 16. Both SDKs also ship an `oauth.v3` client (`oauth.v3.advancedApi`, in Python `oauth.v3.advanced_api`) with token, introspect and revoke calls on `/oauth/v3/`; HubSpot sunsets only v1 on February 16 and recommends `/oauth/2026-03` for v3 users too, so moving your OAuth calls to it is a way out without leaving the SDK. The script reports these calls by their SDK names, and the SDK itself as a dependency, so they don't hide behind the library.
 
 ## What changes on each date
 

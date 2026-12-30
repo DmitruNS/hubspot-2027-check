@@ -11,7 +11,7 @@ What it looks for, by date:
   2027-02-01  design manager serverless functions stop running (/_hcms/api/, serverless.json
               outside a developer project)
   2027-02-16  OAuth v1 endpoints (/oauth/v1/token, /access-tokens, /refresh-tokens), also when
-              called through the official SDKs, which still send them to v1
+              called through the official SDKs' default OAuth clients, which still send them to v1
   2027-03-30  v4 APIs (/crm/v4/, /automation/v4/, SDK crm.associations.v4, automation.actions)
   2027-03     developer projects on platformVersion 2025.2 (no day given by HubSpot)
   2027-09     v1-v3 APIs, the official SDKs as a dependency, legacy public apps (no day given)
@@ -60,6 +60,13 @@ SDK_PY = "hubspot-api-client"
 SDK_PY_LATEST = "13.0.0 (PyPI, 2026-11-02)"
 SDK_NOTE = ("the latest release, {latest}, still sends this call to {path}; "
             "updating the SDK does not fix it today, call the new endpoint directly")
+# Both SDKs also ship an oauth.v3 client (/oauth/v3/token, /token/introspect, /token/revoke).
+# HubSpot sunsets only v1 on 2027-02-16, so for OAuth calls it is a way out inside the SDK.
+SDK_V3_NODE = "oauth.v3.advancedApi"
+SDK_V3_PY = "oauth.v3.advanced_api"
+SDK_NOTE_OAUTH = ("the latest release, {latest}, still sends this call to {path}; "
+                  "updating the SDK does not fix it today: switch to the SDK's {v3} client "
+                  "or call the new endpoint directly")
 
 
 class Finding(NamedTuple):
@@ -226,11 +233,16 @@ def scan_text(text: str, path: str, hubspot_file: Optional[bool] = None) -> Iter
             hit = classify_path(text[m.start():m.start() + 200])
             if hit:
                 yield from emit(m.start(), *hit)
+        is_py = path.endswith(".py")
+        latest = SDK_PY_LATEST if is_py else SDK_NODE_LATEST
         for rule in SDK_CALLS:
-            latest = SDK_PY_LATEST if path.endswith(".py") else SDK_NODE_LATEST
+            if rule.source == "oauth":
+                note = SDK_NOTE_OAUTH.format(latest=latest, path=rule.note,
+                                             v3=SDK_V3_PY if is_py else SDK_V3_NODE)
+            else:
+                note = SDK_NOTE.format(latest=latest, path=rule.note)
             for m in rule.pattern.finditer(text):
-                yield from emit(m.start(), rule.deadline, rule.label, rule.replacement,
-                                SDK_NOTE.format(latest=latest, path=rule.note), rule.source)
+                yield from emit(m.start(), rule.deadline, rule.label, rule.replacement, note, rule.source)
     for m in HCMS.pattern.finditer(text):
         yield from emit(m.start(), HCMS.deadline, HCMS.label, HCMS.replacement, HCMS.note, HCMS.source)
 
