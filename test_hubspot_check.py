@@ -110,6 +110,14 @@ class SdkTests(unittest.TestCase):
         f = next(hc.scan_text("client.oauth.tokensApi.create()", "auth.ts", True))
         self.assertIn(hc.SDK_NODE_LATEST, f.note)
 
+    def test_oauth_calls_point_to_the_sdk_v3_client(self):
+        f = next(hc.scan_text("client.oauth.accessTokensApi.get(token)", "auth.ts", True))
+        self.assertIn("oauth.v3.advancedApi", f.note)
+        f = next(hc.scan_text("client.oauth.refresh_tokens_api.archive(token)", "auth.py", True))
+        self.assertIn("oauth.v3.advanced_api", f.note)
+        f = next(hc.scan_text("client.crm.associations.v4.basicApi.getPage(a, b, c)", "deals.ts", True))
+        self.assertNotIn("oauth.v3", f.note)
+
     def test_v4_sdk_modules(self):
         self.assertEqual(hits("client.crm.associations.v4.basicApi.getPage('deals', id, 'contacts')")[0][1], "2027-03-30")
         self.assertEqual(hits("client.automation.actions.definitionsApi.getPage(appId)")[0][1], "2027-03-30")
