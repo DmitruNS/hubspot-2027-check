@@ -10,31 +10,44 @@ Run against the `example/` folder in this repo, on December 30, 2026:
 $ python hubspot_check.py example
 
 Deadline 2027-02-01 (33 days left): 2 hit(s)
-  cms-theme/my-theme/api.functions/serverless.json:1:1  design manager function folder  ->  a function in a developer project (served from /hs/serverless/)
+  cms-theme/my-theme/api.functions/serverless.json:1:1  design manager function folder
+    ->  a function in a developer project (served from /hs/serverless/)
       note: functions in this folder stop running; HubSpot can't migrate them for you
-  cms-theme/my-theme/templates/home.html:4:10  /_hcms/api/  ->  /hs/serverless/ in a developer project
+  cms-theme/my-theme/templates/home.html:4:10  /_hcms/api/
+    ->  /hs/serverless/ in a developer project
       note: design manager functions stop running; requests to /_hcms/api/ fail
 
 Deadline 2027-02-16 (48 days left): 2 hit(s)
   crm-sync/src/auth.ts:6:50  /oauth/v1/token  ->  POST /oauth/2026-03/token
       note: send every parameter as a form-encoded body field, not in the query string
-  crm-sync/src/auth.ts:15:18  oauth access token get (SDK)  ->  POST /oauth/2026-03/token/introspect
-      note: the latest release, 14.1.3 (npm, 2026-11-02), still sends this call to /oauth/v1/access-tokens/{token}; updating the SDK does not fix it today, call the new endpoint directly
+  crm-sync/src/auth.ts:15:18  oauth access token get (SDK)
+    ->  POST /oauth/2026-03/token/introspect
+      note: the latest release, 14.1.3 (npm, 2026-11-02), still sends this call to
+            /oauth/v1/access-tokens/{token}; updating the SDK does not fix it today,
+            call the new endpoint directly
 
-Deadline March 2027 (HubSpot gives no day; counted from 2027-03-01, 61 days left): 1 hit(s)
-  card-extension/hsproject.json:4:23  platformVersion 2025.2  ->  platformVersion 2026.09
+Deadline March 2027: 1 hit(s)
+    (HubSpot gives no day; counted from 2027-03-01, 61 days left)
+  card-extension/hsproject.json:4:23  platformVersion 2025.2
+    ->  platformVersion 2026.09
       note: supported through March 2027
 
 Deadline 2027-03-30 (90 days left): 1 hit(s)
   crm-sync/src/deals.ts:8:24  /crm/v4/  ->  date-based version 2026-09
 
-Deadline September 2027 (HubSpot gives no day; counted from 2027-09-01, 245 days left): 4 hit(s)
-  crm-sync/package.json:5:5  @hubspot/api-client ^13.4.0  ->  direct calls to date-based 2026-09 endpoints
-      note: the latest release, 14.1.3 (npm, 2026-11-02), still builds v3, v4 and /oauth/v1 paths, so every call made through it is a legacy call
+Deadline September 2027: 4 hit(s)
+    (HubSpot gives no day; counted from 2027-09-01, 245 days left)
+  crm-sync/package.json:5:5  @hubspot/api-client ^13.4.0
+    ->  direct calls to date-based 2026-09 endpoints
+      note: the latest release, 14.1.3 (npm, 2026-11-02), still builds v3, v4 and
+            /oauth/v1 paths, so every call made through it is a legacy call
   crm-sync/scripts/export_lists.py:9:45  /contacts/v1/  ->  date-based version 2026-09
-      note: the path shape can change; some v1 and v2 endpoints have no date-based equivalent yet
-  crm-sync/src/auth.ts:6:50  OAuth app without hsproject.json  ->  a Projects-based app (hs app migrate)
-      note: if this is a public app created before June 23, 2026, it is a legacy app: it loses support and becomes eligible for Marketplace delisting
+      note: the path shape can change; some v1 and v2 endpoints have no date-based
+            equivalent yet
+  crm-sync/src/auth.ts:6:50  OAuth app without hsproject.json
+    ->  a Projects-based app (hs app migrate)
+      note: if this is a public app created before June 23, 2026, it is a legacy app: it
+            loses support and becomes eligible for Marketplace delisting
   crm-sync/src/deals.ts:4:24  /crm/v3/  ->  /crm/objects/2026-09/deals
       note: same contract per HubSpot's migration guide; confirm the full new URL
 
@@ -46,8 +59,12 @@ Sources (checked 2026-12-30):
   https://developers.hubspot.com/docs/api-reference/legacy/migration-guide
   https://developers.hubspot.com/docs/apps/developer-platform/build-apps/migrate-an-app/overview
 
-Not visible in code: Node.js 20 custom code actions in workflows, legacy private apps, and runtime calls. Check Development > Migrations and Development > Legacy apps in HubSpot.
-platformVersion: HubSpot's pages disagree on the current platformVersion: the legacy changelog says 2026.09, the migrate-an-app guide says 2026.03. Both run Node.js 24, so neither is flagged here; target 2026.09 for new work.
+Not visible in code: Node.js 20 custom code actions in workflows, legacy private apps,
+and runtime calls. Check Development > Migrations and Development > Legacy apps in
+HubSpot.
+platformVersion: HubSpot's pages disagree on the current platformVersion: the legacy
+changelog says 2026.09, the migrate-an-app guide says 2026.03. Both run Node.js 24, so
+neither is flagged here; target 2026.09 for new work.
   https://developers.hubspot.com/changelog/legacy-apis-and-legacy-apps-whats-going-unsupported-and-when
   https://developers.hubspot.com/docs/apps/developer-platform/build-apps/migrate-an-app/overview
 ```
@@ -96,6 +113,8 @@ python hubspot_check.py . --fail-within 30  # exit 1 if a deadline is within 30 
 ```
 
 It reads source, config, template and docs files (`.js`, `.ts`, `.py`, `.php`, `.html`, `.json`, `.yaml`, `.env` and others) and skips `node_modules`, `vendor`, virtualenvs and build folders. URLs on `api.hubapi.com`, `api.hubspot.com` and regional hosts like `api-eu1.hubapi.com` are always checked. Bare paths such as `"/crm/v3/objects"` and SDK calls are checked only in files that name HubSpot (a HubSpot URL, an `@hubspot/...` or `hubspot` import, or the word itself), so a Stripe or Google Analytics path in the next file stays quiet.
+
+In a terminal, long lines wrap to its width, and a finding that doesn't fit puts its replacement on the next line, under `->`. Piped or redirected output keeps one finding per line, so `grep` and logs see whole lines. The example above is an 88-column terminal.
 
 Tested on five public HubSpot repositories (oauth-quickstart-nodejs, cms-theme-boilerplate, hubspot-project-components, ui-extensions-examples, sample-workflow-custom-code): 49 hits, each one a real HubSpot call, dependency or project setting.
 

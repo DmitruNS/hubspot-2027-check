@@ -185,6 +185,33 @@ class OutputTests(unittest.TestCase):
         self.assertLess(out.index("2027-02-16"), out.index("March 2027"))
         self.assertLess(out.index("March 2027"), out.index("2027-03-30"))
 
+    def example_text(self, width):
+        findings = sorted(hc.scan_path(EXAMPLE), key=lambda f: (hc.deadline_date(f.deadline), f.path, f.line, f.column))
+        return hc.render_text(findings, hc.dt.date(2026, 12, 30), width)
+
+    def test_terminal_width_wraps_without_losing_words(self):
+        flat = self.example_text(None)
+        for width in (60, 88):
+            out = self.example_text(width)
+            # same words; only a long deadline heading moves its hit count before the bracket
+            self.assertEqual(sorted(out.replace(":", " ").split()), sorted(flat.replace(":", " ").split()))
+            for line in out.splitlines():
+                if len(line) > width:
+                    self.assertTrue(line.strip().startswith("https://"), line)
+
+    def test_wrapped_finding_moves_replacement_under_match(self):
+        out = self.example_text(88)
+        self.assertIn("  crm-sync/src/auth.ts:15:18  oauth access token get (SDK)\n"
+                      "    ->  POST /oauth/2026-03/token/introspect\n", out)
+        self.assertIn("Deadline March 2027: 1 hit(s)\n"
+                      "    (HubSpot gives no day; counted from 2027-03-01, 61 days left)\n", out)
+        self.assertIn("  crm-sync/src/auth.ts:6:50  /oauth/v1/token  ->  POST /oauth/2026-03/token\n", out)
+
+    def test_piped_output_keeps_one_finding_per_line(self):
+        _, out = self.run_main(EXAMPLE, "--today", "2026-12-30")
+        self.assertEqual(out, self.example_text(None))
+        self.assertIn("  crm-sync/src/auth.ts:15:18  oauth access token get (SDK)  ->  POST /oauth/2026-03/token/introspect\n", out)
+
     def test_fail_within(self):
         self.assertEqual(self.run_main(EXAMPLE, "--today", "2026-12-30", "--fail-within", "30")[0], 0)
         self.assertEqual(self.run_main(EXAMPLE, "--today", "2026-12-30", "--fail-within", "33")[0], 1)

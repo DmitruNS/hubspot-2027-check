@@ -27,7 +27,9 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import sys
+import textwrap
 from typing import Dict, Iterator, List, NamedTuple, Optional, Sequence, Set, Tuple
 
 DATA_CHECKED = "2026-12-30"
@@ -356,24 +358,54 @@ def heading(deadline: str, today: dt.date) -> str:
     return f"Deadline {deadline} ({when})"
 
 
-def render_text(findings: Sequence[Finding], today: dt.date) -> str:
+def wrap(line: str, width: Optional[int], indent: str) -> List[str]:
+    """Break a line at spaces so it fits the terminal. Words longer than the width (URLs, long paths) stay whole."""
+    if not width or len(line) <= width:
+        return [line]
+    return textwrap.wrap(line, width=width, subsequent_indent=indent,
+                         break_long_words=False, break_on_hyphens=False) or [line]
+
+
+def heading_lines(title: str, hits: int, width: Optional[int]) -> List[str]:
+    """Too wide for the terminal: the count stays on the first line, the bracket moves to the next."""
+    line = f"{title}: {hits} hit(s)"
+    if not width or len(line) <= width or " (" not in title:
+        return [line]
+    head, bracket = title.split(" (", 1)
+    return wrap(f"{head}: {hits} hit(s)", width, "    ") + wrap(f"    ({bracket}", width, "     ")
+
+
+def hit_lines(f: Finding, width: Optional[int]) -> List[str]:
+    """Too wide for the terminal: the replacement moves under the match, starting with "->"."""
+    line = f"  {f.path}:{f.line}:{f.column}  {f.match}  ->  {f.replacement}"
+    if not width or len(line) <= width:
+        return [line]
+    return (wrap(f"  {f.path}:{f.line}:{f.column}  {f.match}", width, "    ")
+            + wrap(f"    ->  {f.replacement}", width, "        "))
+
+
+def render_text(findings: Sequence[Finding], today: dt.date, width: Optional[int] = None) -> str:
     lines: List[str] = []
     if not findings:
-        lines.append(f"No HubSpot 2027 deadline hits found (data checked {DATA_CHECKED}).")
+        lines.extend(wrap(f"No HubSpot 2027 deadline hits found (data checked {DATA_CHECKED}).", width, ""))
     for deadline in sorted({f.deadline for f in findings}, key=deadline_date):
         group = [f for f in findings if f.deadline == deadline]
-        lines.append(f"\n{heading(deadline, today)}: {len(group)} hit(s)")
+        lines.append("")
+        lines.extend(heading_lines(heading(deadline, today), len(group), width))
         for f in group:
-            lines.append(f"  {f.path}:{f.line}:{f.column}  {f.match}  ->  {f.replacement}")
+            lines.extend(hit_lines(f, width))
             if f.note:
-                lines.append(f"      note: {f.note}")
+                lines.extend(wrap(f"      note: {f.note}", width, " " * 12))
     sources = sorted({f.source for f in findings})
     if sources:
-        lines.append(f"\nSources (checked {DATA_CHECKED}):")
+        lines.append("")
+        lines.append(f"Sources (checked {DATA_CHECKED}):")
         lines.extend(f"  {s}" for s in sources)
-    lines.append("\nNot visible in code: Node.js 20 custom code actions in workflows, legacy private apps, "
-                 "and runtime calls. Check Development > Migrations and Development > Legacy apps in HubSpot.")
-    lines.append(f"platformVersion: {PLATFORM_NOTE}")
+    lines.append("")
+    lines.extend(wrap("Not visible in code: Node.js 20 custom code actions in workflows, legacy private apps, "
+                      "and runtime calls. Check Development > Migrations and Development > Legacy apps in HubSpot.",
+                      width, ""))
+    lines.extend(wrap(f"platformVersion: {PLATFORM_NOTE}", width, ""))
     lines.append(f"  {SOURCES['legacy']}")
     lines.append(f"  {SOURCES['app-migration']}")
     return "\n".join(lines).lstrip("\n") + "\n"
@@ -401,7 +433,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         print(json.dumps({"checked": DATA_CHECKED, "platform_note": PLATFORM_NOTE,
                           "findings": [f._asdict() for f in findings]}, indent=2))
     else:
-        sys.stdout.write(render_text(findings, today))
+        # In a terminal, long lines break at spaces to fit its width; piped output keeps one finding per line.
+        width = shutil.get_terminal_size().columns if sys.stdout.isatty() else None
+        sys.stdout.write(render_text(findings, today, width))
 
     if args.fail_within is not None:
         for f in findings:
