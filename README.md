@@ -143,6 +143,8 @@ python -m unittest -v test_hubspot_check
 
 I can do the migration for a fixed price: OAuth moved to `/oauth/2026-03`, v3 and v4 calls moved to 2026-09, the project upgraded or the legacy app migrated, each path tested against a HubSpot test account before the deadline. Open an issue titled "Migration help" with the scan output, and I'll reply with a price and a date.
 
+Fixed prices, the $49 audit and how ordering works are on one page: https://crewzo.dev/hubspot/
+
 ## License
 
 MIT
